@@ -14,6 +14,11 @@ Two projects have been running for years:
 - **[nginx-lua](https://github.com/fabiocicerchia/nginx-lua)** is Nginx with LuaJIT and the modules you reach for, as one image, on AlmaLinux, Alpine, Amazon Linux, Debian, Fedora and Ubuntu. Maintained since 2020, with 3.7M+ pulls on [Docker Hub](https://hub.docker.com/r/fabiocicerchia/nginx-lua).
 - **[go-proxy-cache](https://github.com/fabiocicerchia/go-proxy-cache)** is a caching reverse proxy written in Go on top of Redis, for when full-page caching shouldn't need Varnish.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/nginx-lua-commits-dark.svg">
+  <img src="assets/nginx-lua-commits-light.svg" width="100%" alt="Commits to nginx-lua per month, June 2020 to November 2026: 1,148 commits, with at least one in 76 of the 78 months. By year: 2020, 172; 2021, 158; 2022, 164; 2023, 111; 2024, 143; 2025, 182; 2026, 218.">
+</picture>
+
 The rest is newer and smaller. I publish it under [Kodebeat](https://kodebeat.com), my personal label, sorted by the worry each tool takes off your mind.
 
 | The worry | What I built for it |

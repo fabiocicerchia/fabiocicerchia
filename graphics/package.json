@@ -1,10 +1,11 @@
 {
-  "name": "profile-banner",
+  "name": "profile-graphics",
   "private": true,
   "type": "module",
-  "description": "Builds assets/banner-{light,dark}.svg for the profile README.",
+  "description": "Builds the SVGs in ../assets for the profile README.",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node banner.mjs && node activity.mjs",
+    "data": "node data.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.2.0",

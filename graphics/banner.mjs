@@ -1,21 +1,11 @@
 // Builds the profile README banner in two colourways.
 //
-//   cd banner && npm install && npm run build
+//   cd graphics && npm install && npm run build
 //
-// Writes ../assets/banner-light.svg and ../assets/banner-dark.svg.
-//
-// GitHub strips webfonts and scripts from READMEs, so the type is converted to
-// outlines here. To change the wording or the timeline, edit the three blocks
-// below and rebuild. Typefaces match fabiocicerchia.it: Bricolage Grotesque
-// for the headline and DM Mono for the annotations (both SIL OFL 1.1).
+// Writes ../assets/banner-light.svg and ../assets/banner-dark.svg. To change
+// the wording or the timeline, edit the three blocks below and rebuild.
 
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
-import * as fontkit from 'fontkit';
-import wawoff2 from 'wawoff2';
-
-const here = dirname(fileURLToPath(import.meta.url));
+import { display, mono, set, r, writeThemes } from './shared.mjs';
 
 // ── Content ────────────────────────────────────────────────────────────────
 
@@ -44,77 +34,6 @@ const ALT =
   'I take the waste out of engineering orgs. Measure, optimise, automate. ' +
   'A timeline from 2003 to today: first clients, London, CTO, nginx-lua, Head of Platform.';
 
-// ── Colour ─────────────────────────────────────────────────────────────────
-// Transparent background: `light` sits on GitHub's white, `dark` on its dark
-// themes. Accents are the site's mint and orange, deepened for the light page.
-
-const THEMES = {
-  light: {
-    ink: '#0e1318',
-    quiet: '#5b6877',
-    faded: '#aab3bd',
-    rule: '#b6bfc9',
-    accent: '#00805a',
-    strike: '#e4521b',
-  },
-  dark: {
-    ink: '#e8edf2',
-    quiet: '#8a9cad',
-    faded: '#56626f',
-    rule: '#465362',
-    accent: '#00e5a0',
-    strike: '#ff6b35',
-  },
-};
-
-// ── Type ───────────────────────────────────────────────────────────────────
-
-const fontFile = (pkg, file) => join(here, 'node_modules', pkg, 'files', file);
-
-const display = fontkit
-  .create(
-    Buffer.from(
-      await wawoff2.decompress(
-        readFileSync(
-          fontFile(
-            '@fontsource-variable/bricolage-grotesque',
-            'bricolage-grotesque-latin-opsz-normal.woff2',
-          ),
-        ),
-      ),
-    ),
-  )
-  .getVariation({ wght: 800, opsz: 96 });
-
-const mono = fontkit.openSync(fontFile('@fontsource/dm-mono', 'dm-mono-latin-400-normal.woff'));
-
-const r = (n) => Number(n.toFixed(2));
-
-// Lays out `text` with its left edge at x on baseline y. Returns one outline
-// per glyph (so a word can be picked out) plus the pen position of every glyph.
-function set(font, text, size, x, y, tracking = 0) {
-  // One decimal is plenty for the headline; the small annotations keep two.
-  const places = size > 30 ? 1 : 2;
-  const scale = size / font.unitsPerEm;
-  const run = font.layout(text);
-  if (run.glyphs.length !== [...text].length) {
-    throw new Error(`"${text}" shaped into ligatures; glyph and letter counts differ`);
-  }
-  let pen = x;
-  const glyphs = run.glyphs.map((glyph, i) => {
-    const pos = run.positions[i];
-    const start = pen;
-    const d = glyph.path
-      .scale(scale, -scale)
-      .translate(pen + pos.xOffset * scale, y - pos.yOffset * scale)
-      .toSVG()
-      .replace(/-?\d+\.\d+/g, (n) => String(Number(Number(n).toFixed(places))));
-    pen += pos.xAdvance * scale + tracking * size;
-    return { d, start, end: pen - tracking * size };
-  });
-  return { glyphs, width: pen - tracking * size - x, d: glyphs.map((g) => g.d).join('') };
-}
-
 // ── Layout ─────────────────────────────────────────────────────────────────
 
 const W = 880;
@@ -126,8 +45,7 @@ const H = 326;
 // The scale is fitted to the width, so the ruler still fits in later years.
 line.perYear = (W - line.x0 - line.tail - 6) / (TIMELINE.now - TIMELINE.from);
 
-function build(theme) {
-  const c = THEMES[theme];
+function build(theme, c) {
   const out = [];
 
   // Motto: three verbs joined by arrows, then a loop back to the start.
@@ -220,10 +138,4 @@ function build(theme) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${ALT}"><title>${ALT}</title><style>${style}</style>${out.join('')}</svg>\n`;
 }
 
-mkdirSync(join(here, '..', 'assets'), { recursive: true });
-for (const theme of Object.keys(THEMES)) {
-  const file = join(here, '..', 'assets', `banner-${theme}.svg`);
-  const svg = build(theme);
-  writeFileSync(file, svg);
-  console.log(`${file}  ${(svg.length / 1024).toFixed(1)} kB`);
-}
+writeThemes('banner', build);
