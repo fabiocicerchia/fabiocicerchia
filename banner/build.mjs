@@ -27,22 +27,30 @@ const HEADLINE = [
   { text: 'of engineering orgs.' },
 ];
 
-const TIMELINE = {
-  from: 2003,
-  // Where the solid line stops. Leave as-is and rebuild whenever you like.
-  now: new Date().getFullYear() + new Date().getMonth() / 12,
-  milestones: [
-    { year: 2003, label: 'first clients' },
-    { year: 2012, label: 'London' },
-    { year: 2016, label: 'CTO' },
-    { year: 2020, label: 'nginx-lua' },
-    { year: 2024, label: 'Head of Platform' },
-  ],
-};
+// The career as a pendulum, laid on its side: hands-on roles above the line,
+// leadership roles below it. Same order and wording as the Building / Leading
+// figure on fabiocicerchia.it/code-to-org.
+const SIDES = { building: 'Building', leading: 'Leading' };
+const ROLES = [
+  { year: '2005', role: 'Freelance developer', side: 'building' },
+  { year: '2008', role: 'Populis / Excite', side: 'building' },
+  { year: '2010', role: 'Lead developer, DNSEE', side: 'leading' },
+  { year: '2012', role: 'London: FusePump, IOVOX', side: 'building' },
+  { year: '2015', role: 'Founder, Kodebeat', side: 'leading' },
+  { year: '2016', role: 'CTO, Skuola.net', side: 'leading' },
+  { year: '2020', role: 'Engineer, Radical', side: 'building' },
+  { year: '2022', role: 'Platform Engineer, Treatwell', side: 'building' },
+  { year: '2022+', role: 'EM → Head of Platform', side: 'leading' },
+];
 
+const spoken = (side) =>
+  ROLES.filter((x) => x.side === side)
+    .map((x) => `${x.year} ${x.role.replace('→', 'to')}`)
+    .join('; ');
 const ALT =
   'I take the waste out of engineering orgs. Measure, optimise, automate. ' +
-  'A timeline from 2003 to today: first clients, London, CTO, nginx-lua, Head of Platform.';
+  `A career timeline swinging between building and leading. Building: ${spoken('building')}. ` +
+  `Leading: ${spoken('leading')}.`;
 
 // ── Colour ─────────────────────────────────────────────────────────────────
 // Transparent background: `light` sits on GitHub's white, `dark` on its dark
@@ -71,20 +79,20 @@ const THEMES = {
 
 const fontFile = (pkg, file) => join(here, 'node_modules', pkg, 'files', file);
 
-const display = fontkit
-  .create(
-    Buffer.from(
-      await wawoff2.decompress(
-        readFileSync(
-          fontFile(
-            '@fontsource-variable/bricolage-grotesque',
-            'bricolage-grotesque-latin-opsz-normal.woff2',
-          ),
+const bricolage = fontkit.create(
+  Buffer.from(
+    await wawoff2.decompress(
+      readFileSync(
+        fontFile(
+          '@fontsource-variable/bricolage-grotesque',
+          'bricolage-grotesque-latin-opsz-normal.woff2',
         ),
       ),
     ),
-  )
-  .getVariation({ wght: 800, opsz: 96 });
+  ),
+);
+const display = bricolage.getVariation({ wght: 800, opsz: 96 });
+const sans = bricolage.getVariation({ wght: 600, opsz: 14 });
 
 const mono = fontkit.openSync(fontFile('@fontsource/dm-mono', 'dm-mono-latin-400-normal.woff'));
 
@@ -93,8 +101,8 @@ const r = (n) => Number(n.toFixed(2));
 // Lays out `text` with its left edge at x on baseline y. Returns one outline
 // per glyph (so a word can be picked out) plus the pen position of every glyph.
 function set(font, text, size, x, y, tracking = 0) {
-  // One decimal is plenty for the headline; the small annotations keep two.
-  const places = size > 30 ? 1 : 2;
+  // One decimal is plenty from role-label size up; the smallest text keeps two.
+  const places = size >= 14 ? 1 : 2;
   const scale = size / font.unitsPerEm;
   const run = font.layout(text);
   if (run.glyphs.length !== [...text].length) {
@@ -121,10 +129,38 @@ const W = 880;
 
 const motto = { size: 15, y: 22, tracking: 0.02, gap: 12, arrow: 22 };
 const head = { size: 80, first: 112, leading: 80 };
-const line = { y: 296, x0: 5, tail: 44 };
-const H = 326;
-// The scale is fitted to the width, so the ruler still fits in later years.
-line.perYear = (W - line.x0 - line.tail - 6) / (TIMELINE.now - TIMELINE.from);
+// `tier` is how far a label steps out when the role before it sits on the
+// same side of the line, so the two can overlap sideways without colliding.
+const line = { y: 318, clear: 16, tier: 40 };
+const label = { year: 11.5, role: 14, key: 11, arrow: 12, space: 5 };
+const H = 410;
+
+const width = (font, text, size, tracking = 0) => set(font, text, size, 0, 0, tracking).width;
+
+// A role is set in the text face; "→" is drawn, as the face has no arrow.
+const roleParts = (text) => text.split(' → ');
+const roleWidth = (text) =>
+  roleParts(text).reduce((sum, part) => sum + width(sans, part, label.role), 0) +
+  (roleParts(text).length - 1) * (label.arrow + 2 * label.space);
+
+// Markers are spread evenly, with the first and last labels flush to the edges.
+const spans = ROLES.map((x) => Math.max(roleWidth(x.role), width(mono, x.year, label.year, 0.03)));
+const firstX = spans[0] / 2;
+const lastX = W - spans.at(-1) / 2;
+const xOf = (i) => firstX + (i * (lastX - firstX)) / (ROLES.length - 1);
+const tiers = [];
+ROLES.forEach((x, i) => {
+  tiers.push(i > 0 && ROLES[i - 1].side === x.side && tiers[i - 1] === 0 ? 1 : 0);
+});
+// Fail loudly, not with overlapping labels, if a later edit no longer fits.
+ROLES.forEach((a, i) => {
+  ROLES.forEach((b, j) => {
+    if (j <= i || a.side !== b.side || tiers[i] !== tiers[j]) return;
+    if (xOf(j) - xOf(i) < (spans[i] + spans[j]) / 2 + 10) {
+      throw new Error(`"${a.role}" and "${b.role}" overlap; shorten one of them`);
+    }
+  });
+});
 
 function build(theme) {
   const c = THEMES[theme];
@@ -174,47 +210,89 @@ function build(theme) {
     );
   });
 
-  // Timeline, drawn as a ruler: a tick a year, a longer one every five.
-  const xOf = (year) => line.x0 + (year - TIMELINE.from) * line.perYear;
-  const nowX = xOf(TIMELINE.now);
-  const endX = nowX + line.tail;
-  const ticks = [];
-  for (let year = TIMELINE.from; year <= Math.floor(TIMELINE.now); year++) {
-    ticks.push(`M${r(xOf(year))} ${line.y}v${year % 5 === 0 ? 10 : 5.5}`);
-  }
-  out.push(
-    `<path fill="none" stroke="${c.rule}" stroke-width="1.2" d="M${line.x0} ${line.y}H${r(nowX)}${ticks.join('')}"/>`,
-  );
-  out.push(
-    `<path fill="none" stroke="${c.rule}" stroke-width="1.2" stroke-dasharray="1.5 5" stroke-linecap="round" d="M${r(nowX + 9)} ${line.y}H${r(endX)}"/>`,
-  );
-  const elapsed = r(nowX - line.x0);
-  out.push(
-    `<path class="elapsed" fill="none" stroke="${c.accent}" stroke-width="2.2" d="M${line.x0} ${line.y}H${r(nowX)}"/>`,
-  );
-  for (const m of TIMELINE.milestones) {
-    const mx = xOf(m.year);
-    out.push(`<circle cx="${r(mx)}" cy="${line.y}" r="3.6" fill="${c.ink}"/>`);
-    out.push(`<path fill="${c.quiet}" d="${set(mono, String(m.year), 12, mx - 4.5, line.y - 39, 0.03).d}"/>`);
-    out.push(`<path fill="${c.ink}" d="${set(mono, m.label, 14.5, mx - 4.5, line.y - 19).d}"/>`);
-  }
-  out.push(`<circle class="now" cx="${r(nowX)}" cy="${line.y}" r="5" fill="${c.accent}"/>`);
-  const nowLabel = set(mono, 'now', 12, 0, line.y + 25, 0.03);
-  out.push(
-    `<path class="now" fill="${c.accent}" d="${set(mono, 'now', 12, nowX - nowLabel.width / 2, line.y + 25, 0.03).d}"/>`,
-  );
+  // Timeline: a line with a ring per role, building above and leading below.
+  const ring = { r: 5.5, stroke: 2, gap: 9.5 };
+  const colourOf = { building: c.accent, leading: c.strike };
+  // When the line starts to draw and how long it takes to cross, in seconds.
+  const start = 0.3;
+  const run = 1.3;
 
-  // One pass on load: the word is struck, then the line runs up to today.
+  // The line is broken at each ring, so the rings stay hollow on any
+  // background. Each stretch is drawn in turn, left to right.
+  const stops = ROLES.map((_, i) => xOf(i));
+  [0, ...stops].forEach((from, i) => {
+    const x1 = i === 0 ? 0 : from + ring.gap;
+    const x2 = i === stops.length ? W : stops[i] - ring.gap;
+    out.push(
+      `<path class="spine" pathLength="1" fill="none" stroke="${c.rule}" stroke-width="1.5" style="animation-delay:${r(start + (run * x1) / W)}s;animation-duration:${r((run * (x2 - x1)) / W)}s" d="M${r(x1)} ${line.y}H${r(x2)}"/>`,
+    );
+  });
+
+  ROLES.forEach((x, i) => {
+    const cx = xOf(i);
+    const up = x.side === 'building';
+    const step = tiers[i] * line.tier;
+    const roleY = up ? line.y - line.clear - step : line.y + line.clear + 27 + step;
+    const yearY = roleY - 17.5;
+    const parts = [];
+
+    parts.push(
+      `<circle cx="${r(cx)}" cy="${line.y}" r="${ring.r}" fill="none" stroke="${colourOf[x.side]}" stroke-width="${ring.stroke}"/>`,
+    );
+    if (tiers[i]) {
+      const y1 = up ? line.y - ring.gap : line.y + ring.gap;
+      const y2 = up ? roleY + 7 : yearY - 12;
+      parts.push(`<path fill="none" stroke="${c.rule}" stroke-width="1.2" d="M${r(cx)} ${r(y1)}V${r(y2)}"/>`);
+    }
+
+    const year = set(mono, x.year, label.year, cx - width(mono, x.year, label.year, 0.03) / 2, yearY, 0.03);
+    parts.push(`<path fill="${c.quiet}" d="${year.d}"/>`);
+
+    let pen = cx - roleWidth(x.role) / 2;
+    roleParts(x.role).forEach((part, n) => {
+      if (n > 0) {
+        const ay = roleY - label.role * 0.3;
+        const end = pen + label.space + label.arrow;
+        parts.push(
+          `<path fill="none" stroke="${c.ink}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M${r(pen + label.space)} ${r(ay)}H${r(end)}M${r(end - 4)} ${r(ay - 3.6)}L${r(end)} ${r(ay)}L${r(end - 4)} ${r(ay + 3.6)}"/>`,
+        );
+        pen = end + label.space;
+      }
+      const t = set(sans, part, label.role, pen, roleY);
+      parts.push(`<path fill="${c.ink}" d="${t.d}"/>`);
+      pen += t.width;
+    });
+
+    // Each role lands as the line reaches it.
+    const delay = r(start + (run * cx) / W);
+    out.push(`<g class="${up ? 'up' : 'down'}" style="animation-delay:${delay}s">${parts.join('')}</g>`);
+  });
+
+  // Which side is which, in the two corners the labels leave free.
+  Object.keys(SIDES).forEach((side) => {
+    const up = side === 'building';
+    const y = up ? line.y - line.clear - line.tier - 6 : line.y + line.clear + line.tier + 21;
+    out.push(
+      `<circle cx="${ring.r + 1}" cy="${r(y - 3.9)}" r="${ring.r - 1}" fill="none" stroke="${colourOf[side]}" stroke-width="${ring.stroke}"/>`,
+    );
+    out.push(
+      `<path fill="${c.quiet}" d="${set(mono, SIDES[side].toUpperCase(), label.key, 18, y, 0.1).d}"/>`,
+    );
+  });
+
+  // One pass on load: the line runs left to right while the word is struck.
   const style = `
 .strike{stroke-dasharray:${strikeLength};animation:draw .45s cubic-bezier(.65,0,.3,1) .7s backwards}
 .struck{animation:fade .45s ease .7s backwards}
-.elapsed{stroke-dasharray:${elapsed};animation:run 1.5s cubic-bezier(.45,0,.2,1) 1.2s backwards}
-.now{animation:land .35s ease-out 2.6s backwards}
+.spine{stroke-dasharray:1;animation:grow linear backwards}
+.up{animation:up .45s ease-out backwards}
+.down{animation:down .45s ease-out backwards}
 @keyframes draw{from{stroke-dashoffset:${strikeLength}}}
 @keyframes fade{from{fill:${c.ink}}}
-@keyframes run{from{stroke-dashoffset:${elapsed}}}
-@keyframes land{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.strike,.struck,.elapsed,.now{animation:none}}
+@keyframes grow{from{stroke-dashoffset:1}}
+@keyframes up{from{opacity:0;transform:translateY(-7px)}}
+@keyframes down{from{opacity:0;transform:translateY(7px)}}
+@media (prefers-reduced-motion:reduce){.strike,.struck,.spine,.up,.down{animation:none}}
 `.replace(/\n/g, '');
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${ALT}"><title>${ALT}</title><style>${style}</style>${out.join('')}</svg>\n`;

@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
-  <img src="assets/banner-light.svg" width="100%" alt="I take the waste out of engineering orgs. Measure, optimise, automate. A timeline from 2003 to today: first clients, London, CTO, nginx-lua, Head of Platform.">
+  <img src="assets/banner-light.svg" width="100%" alt="I take the waste out of engineering orgs. Measure, optimise, automate. A career timeline swinging between building and leading. Building: 2005 Freelance developer; 2008 Populis / Excite; 2012 London: FusePump, IOVOX; 2020 Engineer, Radical; 2022 Platform Engineer, Treatwell. Leading: 2010 Lead developer, DNSEE; 2015 Founder, Kodebeat; 2016 CTO, Skuola.net; 2022+ EM to Head of Platform.">
 </picture>
 
 I'm Fabio, Head of Platform Engineering, based in Rome. Over twenty-odd years I've been a developer, sysadmin, architect, CTO and founder, and the job has been the same in every seat: find what the organisation is wasting (money, lead time, toil, carbon), measure it, and automate it away. Most of what lives on this account is the tooling that came out of doing that.
