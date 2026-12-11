@@ -3,7 +3,7 @@
   <img src="assets/banner-light.svg" width="100%" alt="I take the waste out of engineering orgs. Measure, optimise, automate. A career timeline swinging between building and leading. Building: 2005 Freelance developer; 2008 Populis / Excite; 2012 London: FusePump, IOVOX; 2020 Engineer, Radical; 2022 Platform Engineer, Treatwell. Leading: 2010 Lead developer, DNSEE; 2015 Founder, Kodebeat; 2016 CTO, Skuola.net; 2022+ EM to Head of Platform.">
 </picture>
 
-I'm Fabio, a technical leader based in Rome. Over twenty years I've been a developer, sysadmin, architect, CTO and founder. Whatever the title, I look for where an organisation is wasting money, time, effort or carbon, measure it, and automate it away. Most of the repos here are tools I built while doing that.
+I'm Fabio, a technical leader based in Rome. For over twenty years I've been a developer, sysadmin, architect, CTO and founder. Whatever the title, I look for where an organisation is wasting money, time, effort or carbon, measure it, and automate it away. Most of the repos here are tools I built while doing that.
 
 [fabiocicerchia.it](https://fabiocicerchia.it) · [Kodebeat](https://kodebeat.com) · [Blog](https://blog.fabiocicerchia.it) · [LinkedIn](https://www.linkedin.com/in/fabiocicerchia/) · [Book 30 minutes](https://calendly.com/fabiocicerchia)
 
