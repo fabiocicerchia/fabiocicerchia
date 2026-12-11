@@ -25,7 +25,7 @@ The rest is newer and smaller. I publish it under [Kodebeat](https://kodebeat.co
 | **Would the restore<br>actually work?** | **[backup-verify](https://github.com/fabiocicerchia/backup-verify)** scheduled restore probes in isolated containers |
 | **Is this codebase in the<br>shape we think it is?** | **[gradebook](https://github.com/fabiocicerchia/gradebook)** a repo graded against a rubric, and the best next fix<br>**[arch-map](https://github.com/fabiocicerchia/arch-map)** C4 diagrams from Terraform state and live Kubernetes |
 
-## In the browser
+## Web tools
 
 Nothing to install.
 
