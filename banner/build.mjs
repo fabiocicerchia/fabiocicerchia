@@ -21,11 +21,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 const MOTTO = ['measure', 'optimise', 'automate'];
 
-// One entry per line. `strike` is the word that gets struck out.
-const HEADLINE = [
-  { text: 'I take the waste out', strike: 'waste' },
-  { text: 'of engineering orgs.' },
-];
+// One entry per line, from the hero on fabiocicerchia.it. A line may name
+// one word in `strike` to have it struck out on load.
+const HEADLINE = [{ text: 'I build engineering' }, { text: 'foundations that scale.' }];
 
 // The career as a pendulum, laid on its side: hands-on roles above the line,
 // leadership roles below it. Same order and wording as the Building / Leading
@@ -48,7 +46,7 @@ const spoken = (side) =>
     .map((x) => `${x.year} ${x.role.replace('→', 'to')}`)
     .join('; ');
 const ALT =
-  'I take the waste out of engineering orgs. Measure, optimise, automate. ' +
+  `${HEADLINE.map((row) => row.text).join(' ')} Measure, optimise, automate. ` +
   `A career timeline swinging between building and leading. Building: ${spoken('building')}. ` +
   `Leading: ${spoken('leading')}.`;
 
@@ -187,11 +185,12 @@ function build(theme) {
     `<path fill="none" stroke="${c.accent}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" d="M${r(cx + 6.2)} ${r(arrowY - 1.6)}A6.4 6.4 0 1 0 ${r(cx + 4.5)} ${r(arrowY + 4.5)}M${r(cx + 6.6)} ${r(arrowY - 6.6)}V${r(arrowY - 1.4)}H${r(cx + 1.4)}"/>`,
   );
 
-  // Headline, with one word struck out.
+  // Headline, with any `strike` word struck out.
   let strikeLength = 0;
   HEADLINE.forEach((row, i) => {
     const y = head.first + i * head.leading;
     const t = set(display, row.text, head.size, -2, y);
+    if (t.width - 2 > W) throw new Error(`"${row.text}" is wider than the banner`);
     const at = row.strike ? row.text.indexOf(row.strike) : -1;
     if (at < 0) {
       out.push(`<path fill="${c.ink}" d="${t.d}"/>`);
@@ -280,19 +279,23 @@ function build(theme) {
     );
   });
 
-  // One pass on load: the line runs left to right while the word is struck.
-  const style = `
+  // One pass on load: the line runs left to right (and a struck word, if any,
+  // is struck at the same time).
+  const struckStyle = strikeLength
+    ? `
 .strike{stroke-dasharray:${strikeLength};animation:draw .45s cubic-bezier(.65,0,.3,1) .7s backwards}
 .struck{animation:fade .45s ease .7s backwards}
+@keyframes draw{from{stroke-dashoffset:${strikeLength}}}
+@keyframes fade{from{fill:${c.ink}}}`
+    : '';
+  const style = `${struckStyle}
 .spine{stroke-dasharray:1;animation:grow linear backwards}
 .up{animation:up .45s ease-out backwards}
 .down{animation:down .45s ease-out backwards}
-@keyframes draw{from{stroke-dashoffset:${strikeLength}}}
-@keyframes fade{from{fill:${c.ink}}}
 @keyframes grow{from{stroke-dashoffset:1}}
 @keyframes up{from{opacity:0;transform:translateY(-7px)}}
 @keyframes down{from{opacity:0;transform:translateY(7px)}}
-@media (prefers-reduced-motion:reduce){.strike,.struck,.spine,.up,.down{animation:none}}
+@media (prefers-reduced-motion:reduce){${strikeLength ? '.strike,.struck,' : ''}.spine,.up,.down{animation:none}}
 `.replace(/\n/g, '');
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${ALT}"><title>${ALT}</title><style>${style}</style>${out.join('')}</svg>\n`;
